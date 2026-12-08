@@ -208,6 +208,48 @@ dd if=/dev/zero bs=1024 count=65 2>/dev/null
 	}
 }
 
+func TestRuntimeStatusBoundedExecution(t *testing.T) {
+	path, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("SOJU_TUI_OUTPUT_TEST", "1")
+	source := &systemdRuntimeStatusSource{}
+	for _, mode := range []string{"normal", "runtime-limit", "overflow", "partial-error", "pipes", "timeout", "pipes-timeout"} {
+		t.Run(mode, func(t *testing.T) {
+			timeout := 10 * time.Second
+			if mode == "timeout" || mode == "pipes-timeout" {
+				timeout = 500 * time.Millisecond
+			}
+			ctx, cancel := context.WithTimeout(context.Background(), timeout)
+			defer cancel()
+			start := time.Now()
+			output, err := source.run(ctx, path, "-test.run=^TestSojuCtlSubprocess$", "--", mode)
+			if mode == "normal" {
+				if err != nil || string(output) != "normal stdout\n" {
+					t.Fatalf("normal execution: %q %v", output, err)
+				}
+				return
+			}
+			if mode == "runtime-limit" {
+				if err != nil || string(output) != strings.Repeat("x", runtimeCommandLimit) {
+					t.Fatalf("exact-limit execution: length=%d err=%v", len(output), err)
+				}
+				return
+			}
+			if err == nil || len(output) != 0 {
+				t.Fatalf("failed execution returned data: length=%d err=%v", len(output), err)
+			}
+			if mode == "overflow" && !strings.Contains(err.Error(), "output exceeded") {
+				t.Fatalf("overflow result: %v", err)
+			}
+			if time.Since(start) >= 3*time.Second {
+				t.Fatal("runtime command or descendant pipes blocked completion")
+			}
+		})
+	}
+}
+
 func TestRuntimeStatusEnvironmentOverridesLocaleAndTimezone(t *testing.T) {
 	environment := runtimeStatusEnvironment([]string{"PATH=/usr/bin", "LANG=fr_FR.UTF-8", "LC_ALL=de_DE.UTF-8", "TZ=America/Los_Angeles"})
 	got := strings.Join(environment, "\n")

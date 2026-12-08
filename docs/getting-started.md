@@ -12,7 +12,7 @@ terminal library and does not use ncurses.
 | Matching `sojuctl` executable | Required | Required for live administration only |
 | Soju config and writable admin socket | Required | Required for live administration only |
 | Usable terminal/terminfo | Required | Required when running the result |
-| Go toolchain | Not required | Go 1.26.6 or newer required |
+| Go toolchain | Not required | Go 1.26.11 or newer required |
 | ncurses development/runtime library | Not required | Not required |
 | HTTPS access and `curl` | Required for the default release install | Required only when downloading dependencies or releases |
 | systemd and ACL tools | Not required by the TUI | Used only by the guided Linux socket-access setup |
@@ -135,7 +135,7 @@ TUI executable itself does not.
 ## Other Unix-like systems
 
 The source is portable Go code. On systems without a matching prebuilt Linux
-artifact, install Go 1.26.6 or newer and build a native executable on the target
+artifact, install Go 1.26.11 or newer and build a native executable on the target
 system with:
 
 ```sh

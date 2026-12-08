@@ -5,7 +5,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"regexp"
@@ -117,31 +116,25 @@ func (s *systemdRuntimeStatusSource) NetworkConnectedAt(parent context.Context, 
 }
 
 func (s *systemdRuntimeStatusSource) run(ctx context.Context, path string, args ...string) ([]byte, error) {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 	// #nosec G204 -- executable paths come from exec.LookPath, arguments are
 	// fixed or validated local identifiers, and no command shell is involved.
 	command := exec.CommandContext(ctx, path, args...)
 	command.Env = runtimeStatusEnvironment(os.Environ())
-	stdout, err := command.StdoutPipe()
+	// Bound pipe draining even if a descendant outlives the helper or retains
+	// stdout after the context deadline. Never parse a partial response.
+	command.WaitDelay = time.Second
+	output := &boundedCommandOutput{cancel: cancel, limit: runtimeCommandLimit}
+	command.Stdout = output
+	err := command.Run()
+	if output.exceeded {
+		return nil, errors.New("runtime status output exceeded limit")
+	}
 	if err != nil {
 		return nil, err
 	}
-	if err := command.Start(); err != nil {
-		return nil, err
-	}
-	output, readErr := io.ReadAll(io.LimitReader(stdout, runtimeCommandLimit+1))
-	if len(output) > runtimeCommandLimit {
-		_ = command.Process.Kill()
-		_ = command.Wait()
-		return nil, errors.New("runtime status output exceeded limit")
-	}
-	waitErr := command.Wait()
-	if readErr != nil {
-		return nil, readErr
-	}
-	if waitErr != nil {
-		return nil, waitErr
-	}
-	return output, nil
+	return output.buffer.Bytes(), nil
 }
 
 func runtimeStatusEnvironment(environment []string) []string {
