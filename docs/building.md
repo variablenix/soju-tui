@@ -6,9 +6,11 @@
 does not use ncurses. Go is required only when building from source; operators
 running a prebuilt Linux artifact do not need a Go installation.
 
-Source builds require Go 1.26.6 or newer so they contain the standard-library
-fix for GO-2026-5972. The helper checks scripts, downloads modules, runs tests
-and vet, then writes executables to `dist/`.
+Source builds require Go 1.26.11 or newer. Use the latest patch of a supported
+Go release line; a newer major version alone does not guarantee current security
+fixes. CI and release workflows select the version declared in `go.mod`. The
+helper checks scripts, downloads modules, runs tests and vet, then writes
+executables to `dist/`.
 
 Build the common Linux target after source updates:
 
