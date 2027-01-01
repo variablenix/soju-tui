@@ -227,8 +227,14 @@ you recognize as obsolete. Select the corresponding **Remove** action for
 the same user and scope, enter one reference or up to 25 separated by commas,
 review the command, then type `REMOVE WEB PUSH` and press Enter. Esc cancels.
 If the full command cannot fit, confirmation pauses. Enlarge the terminal
-or press Esc and select fewer entries. A changed selection requires a fresh list. Removing an active subscription
-can interrupt alerts until the client registers again.
+or press Esc and select fewer entries. A changed selection requires a fresh list.
+
+**What removal affects.** Soju stops sending alerts to the selected endpoints
+in that scope. Other subscriptions, IRC connections, channels and message
+history stay intact. A client such as Goguma may miss background alerts until
+it registers again. If you cannot tell which entries are obsolete, keep them.
+After accidental removal, re-enable notifications in the affected client,
+check for a new registration and test a background alert.
 
 For terminal examples see the [command reference](command-reference.md#web-push-subscriptions).
 If an action is missing or a removal fails, see [Web Push troubleshooting](troubleshooting.md#web-push-cleanup).
