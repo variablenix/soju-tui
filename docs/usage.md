@@ -212,3 +212,18 @@ and production Let's Encrypt guidance.
 
 Vim and WASD letter aliases apply only to menus and help. Forms and
 confirmations always treat those letters as input.
+
+## Web Push subscriptions
+
+On Soju builds advertising `webpush list` and `webpush remove` in per-user
+command help, select **List network Web Push** and choose a user and network.
+**List account-wide Web Push** shows only subscriptions without a network.
+These records belong to Soju. Relay's own browser notifications are separate.
+
+Review the creation age and UTC timestamps. An old update alone does not prove
+a device is inactive. Copy the 16-character reference for each subscription
+you recognize as obsolete. Select the corresponding **Remove** action for
+the same user and scope, enter one reference or up to 25 separated by commas,
+review the command, then type `REMOVE WEB PUSH`. Esc cancels.
+A changed selection requires a fresh list. Removing an active subscription
+can interrupt alerts until the client registers again.

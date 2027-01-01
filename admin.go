@@ -153,6 +153,10 @@ func adminMenuItems() []AdminMenuItem {
 		{Label: "Client device certificates", Kind: "device-cert-status", Command: "device-certificate status"},
 		{Label: "Register client device certificate", Kind: "device-cert-create", Command: "device-certificate create"},
 		{Label: "Delete client device certificate", Kind: "device-cert-delete", Command: "device-certificate delete"},
+		{Label: "List network Web Push", Kind: "push-list", Command: "webpush list"},
+		{Label: "Remove network Web Push", Kind: "push-remove", Command: "webpush remove"},
+		{Label: "List account-wide Web Push", Kind: "account-push-list", Command: "webpush list"},
+		{Label: "Remove account-wide Web Push", Kind: "account-push-remove", Command: "webpush remove"},
 		{Label: "Broadcast server notice", Kind: "server-notice", Command: "server notice"},
 		{Label: "Toggle server debug", Kind: "server-debug", Command: "server debug"},
 		{Label: "Soju-TUI help & documentation", Kind: "tui-help"},
@@ -447,7 +451,7 @@ func adminFormRequiresExistingUser(kind string) bool {
 		"network-create", "network-update", "network-reconnect", "network-delete", "network-status", "network-quote",
 		"channel-create", "channel-update", "channel-delete", "channel-status",
 		"cert-generate", "cert-fingerprint",
-		"sasl-status", "sasl-set-plain", "sasl-reset",
+		"push-list", "push-remove", "account-push-list", "account-push-remove", "sasl-status", "sasl-set-plain", "sasl-reset",
 		"device-cert-status", "device-cert-create", "device-cert-delete":
 		return true
 	default:
@@ -561,7 +565,7 @@ func adminFormRequiresExistingNetwork(kind string) bool {
 	case "network-update", "network-reconnect", "network-delete", "network-quote",
 		"channel-create", "channel-update", "channel-delete", "channel-status",
 		"cert-generate", "cert-fingerprint",
-		"sasl-status", "sasl-set-plain", "sasl-reset":
+		"push-list", "push-remove", "sasl-status", "sasl-set-plain", "sasl-reset":
 		return true
 	default:
 		return false
@@ -858,6 +862,19 @@ func newAdminForm(kind string) (*AdminForm, error) {
 		return &AdminForm{Kind: kind, Title: "Generate self-signed upstream IRC CertFP (host TLS is untouched)", Fields: []AdminField{userTarget, networkTarget, selectField("Key type", "replaces only this network's SASL EXTERNAL key: rsa, ecdsa, ed25519", "rsa", "ecdsa", "ed25519"), field("RSA bits", "3072", false, false, "text", "RSA only; secure range 2048-8192")}}, nil
 	case "cert-fingerprint":
 		return &AdminForm{Kind: kind, Title: "Show upstream CertFP fingerprints", Fields: []AdminField{userTarget, networkTarget}}, nil
+	case "push-list", "push-remove", "account-push-list", "account-push-remove":
+		fields := []AdminField{userTarget}
+		scope := "account-wide"
+		if !strings.HasPrefix(kind, "account-") {
+			fields = append(fields, networkTarget)
+			scope = "network"
+		}
+		action := "List"
+		if strings.HasSuffix(kind, "-remove") {
+			action = "Remove"
+			fields = append(fields, field("References", "", true, false, "text", "Paste 1-25 comma-separated references from List Web Push. Active devices may stop receiving notifications."))
+		}
+		return &AdminForm{Kind: kind, Title: action + " " + scope + " Web Push subscriptions", Fields: fields}, nil
 	case "sasl-status":
 		return &AdminForm{Kind: kind, Title: "Show SASL status", Fields: []AdminField{userTarget, networkTarget}}, nil
 	case "sasl-set-plain":
@@ -1209,6 +1226,8 @@ func newNetworkUpdateForm(user string, network NetworkStatus) *AdminForm {
 		selectField("Explicitly clear", "clear one undisclosed saved value", "", "password", "server TLS fingerprint", "nickname", "username", "realname", "connect commands"),
 	}}
 }
+
+var pushReference = regexp.MustCompile("^[0-9a-f]{16}$")
 
 func buildAdminOperation(config string, form *AdminForm) (AdminOperation, error) {
 	values := make(map[string]string, len(form.Fields))
@@ -1589,6 +1608,27 @@ func buildAdminOperation(config string, form *AdminForm) (AdminOperation, error)
 		mutating = false
 		args = userRun(values["User"], "certfp", "fingerprint", "-network", values["Network"])
 		refresh = args
+	case "push-list", "push-remove", "account-push-list", "account-push-remove":
+		scope := []string{"-account"}
+		if !strings.HasPrefix(form.Kind, "account-") {
+			scope = []string{"-network", values["Network"]}
+		}
+		refresh = userRun(values["User"], append([]string{"webpush", "list"}, scope...)...)
+		mutating = strings.HasSuffix(form.Kind, "-remove")
+		args = refresh
+		if mutating {
+			refs := strings.Split(values["References"], ",")
+			seen := map[string]bool{}
+			for i, raw := range refs {
+				ref := strings.TrimSpace(raw)
+				if len(refs) > 25 || seen[ref] || !pushReference.MatchString(ref) {
+					return AdminOperation{}, errors.New("enter 1-25 distinct 16-character references from the current list")
+				}
+				seen[ref] = true
+				refs[i] = ref
+			}
+			args = userRun(values["User"], append(append([]string{"webpush", "remove"}, scope...), "-confirm", strings.Join(refs, ","))...)
+		}
 	case "sasl-status":
 		mutating = false
 		args = userRun(values["User"], "sasl", "status", "-network", values["Network"])
@@ -1700,6 +1740,9 @@ func buildAdminOperation(config string, form *AdminForm) (AdminOperation, error)
 		op.ConfirmPhrase = "GENERATE OR REPLACE UPSTREAM CERTIFICATE"
 	case "sasl-set-plain":
 		op.ConfirmPhrase = "SET SASL PLAIN"
+	case "push-remove", "account-push-remove":
+		op.ConfirmationImpact = adminConfirmationDestructive
+		op.ConfirmPhrase = "REMOVE WEB PUSH"
 	case "sasl-reset":
 		op.ConfirmPhrase = "RESET SASL"
 	case "device-cert-create":
