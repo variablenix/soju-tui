@@ -226,7 +226,8 @@ a device is inactive. Copy the 16-character reference for each subscription
 you recognize as obsolete. Select the corresponding **Remove** action for
 the same user and scope, enter one reference or up to 25 separated by commas,
 review the command, then type `REMOVE WEB PUSH` and press Enter. Esc cancels.
-A changed selection requires a fresh list. Removing an active subscription
+If the full command cannot fit, confirmation pauses. Enlarge the terminal
+or press Esc and select fewer entries. A changed selection requires a fresh list. Removing an active subscription
 can interrupt alerts until the client registers again.
 
 For terminal examples see the [command reference](command-reference.md#web-push-subscriptions).

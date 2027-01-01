@@ -52,6 +52,7 @@ type AdminOperation struct {
 	Secrets               []string
 	Preview               string
 	NeedsSojuConfirmation bool
+	RequireFullPreview    bool
 	ConfirmPhrase         string
 	ConfirmationImpact    AdminConfirmationImpact
 	FollowUpKind          string

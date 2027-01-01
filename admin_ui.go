@@ -391,6 +391,15 @@ func drawAdminForm(screen tcell.Screen, app *App, x, width, y, height int) {
 	}
 }
 
+// The typed prompt starts four rows from the bottom, after five header rows.
+func confirmationLayout(op AdminOperation, width, height int) (int, bool) {
+	if !op.RequireFullPreview {
+		return min(height, 14), true
+	}
+	needed := 9 + len(wrapText(op.Preview, width-4))
+	return min(height, max(14, needed)), width >= 4+runewidth.StringWidth("Type exactly: "+op.ConfirmPhrase) && height >= needed
+}
+
 func drawAdminConfirmation(screen tcell.Screen, app *App, x, width, y, height int) {
 	confirmation := app.admin.Confirm
 	if confirmation == nil {
@@ -400,9 +409,15 @@ func drawAdminConfirmation(screen tcell.Screen, app *App, x, width, y, height in
 	if boxWidth < 30 {
 		boxWidth = 30
 	}
-	boxHeight := height
-	if boxHeight > 14 {
-		boxHeight = 14
+	boxHeight, fits := confirmationLayout(confirmation.Operation, width, height)
+	if !fits {
+		for i, line := range wrapText("Removal paused. Enlarge the terminal to review all references or press Esc and select fewer.", width) {
+			if i >= height {
+				break
+			}
+			putClipped(screen, x, y+i, width, line, styleError)
+		}
+		return
 	}
 	boxY := y + (height-boxHeight)/2
 	presentation := adminConfirmationPresentationFor(confirmation.Operation.ConfirmationImpact)

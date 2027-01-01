@@ -258,6 +258,10 @@ func (a *App) adminHandleKeyWithViewport(key string, r rune, helpWidth, helpHeig
 					confirmation.Input = confirmation.Input[:len(confirmation.Input)-1]
 				}
 			case "enter":
+				if _, fits := confirmationLayout(confirmation.Operation, helpWidth, helpHeight); !fits {
+					a.setStatusLocked("enlarge the terminal or use a smaller selection", 4e9)
+					return
+				}
 				if string(confirmation.Input) != confirmation.Operation.ConfirmPhrase {
 					a.setStatusLocked("confirmation phrase does not match", 4e9)
 					return
@@ -1750,6 +1754,7 @@ func buildAdminOperation(config string, form *AdminForm) (AdminOperation, error)
 		op.ConfirmPhrase = "SET SASL PLAIN"
 	case "push-remove", "account-push-remove":
 		op.ConfirmationImpact = adminConfirmationDestructive
+		op.RequireFullPreview = true
 		op.ConfirmPhrase = "REMOVE WEB PUSH"
 	case "sasl-reset":
 		op.ConfirmPhrase = "RESET SASL"
