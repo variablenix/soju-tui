@@ -13,17 +13,18 @@ import (
 
 const sojuCtlOutputLimit = 4 << 20
 
-// Stdout and stderr share this writer, so os/exec serializes its Write calls.
-// Cancel on overflow and reject the partial response instead of parsing it.
-type sojuCtlOutput struct {
+// Callers use one writer for all captured streams, so os/exec serializes Write
+// calls. Cancel on overflow and reject the partial response instead of parsing it.
+type boundedCommandOutput struct {
 	buffer   bytes.Buffer
 	cancel   context.CancelFunc
+	limit    int
 	exceeded bool
 }
 
-func (b *sojuCtlOutput) Write(p []byte) (int, error) {
+func (b *boundedCommandOutput) Write(p []byte) (int, error) {
 	n := len(p)
-	remaining := sojuCtlOutputLimit - b.buffer.Len()
+	remaining := b.limit - b.buffer.Len()
 	if n > remaining {
 		p = p[:remaining]
 		b.exceeded = true
@@ -69,7 +70,7 @@ func (s *SojuCtl) Run(parent context.Context, args []string) (string, error) {
 	// A descendant retaining the output pipes must not defeat cancellation or
 	// keep the TUI waiting after sojuctl itself has exited.
 	command.WaitDelay = time.Second
-	output := &sojuCtlOutput{cancel: cancel}
+	output := &boundedCommandOutput{cancel: cancel, limit: sojuCtlOutputLimit}
 	command.Stdout = output
 	command.Stderr = output
 	err := command.Run()

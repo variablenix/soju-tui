@@ -24,7 +24,9 @@ confirmation.
 Production setup rejects development, dirty, and unknown builds. The normal
 installation downloads the architecture-matched release and its
 `SHA256SUMS` manifest over HTTPS, verifies the downloaded binary before use,
-and compares the installed copy by SHA-256 after atomic replacement. An
+and compares the installed copy by SHA-256 after atomic replacement. Checksum
+validation precedes the candidate version probe, which runs as the selected
+unprivileged administrator; a rejected checksum never executes the candidate. An
 explicit `--binary` installation can be verified with `--checksums`, including
 the manifest generated in `dist/`. Checksums detect corruption; release
 authenticity also depends on trusted GitHub transport, branch protection,
@@ -80,7 +82,10 @@ Optional Linux runtime-age enrichment invokes resolved `systemctl` and
 `sudo` or a shell. The service unit is restricted to systemd unit-name
 characters. User and network names are quoted as literal journal-search values,
 the journal query returns at most one record, command output is bounded, and
-all probes have a deadline. The journal search starts at the current service
+all probes have a deadline. Each probe accepts at most 64 KiB of stdout and
+discards the response on overflow or command failure. Pipe draining is limited
+to one second after process exit or cancellation, including when a descendant
+keeps stdout open. The journal search starts at the current service
 process timestamp so records from a previous process are rejected. Missing or
 ambiguous evidence produces no timing claim.
 
@@ -116,6 +121,20 @@ can be skipped: green adds an object or credential, blue changes state, and red
 deletes, clears, resets, or replaces existing state. Every color still requires
 explicit approval, and high-risk additions such as administrator or client
 certificate registration retain their exact typed phrase.
+
+## Web Push cleanup
+
+The [Web Push workflow](usage.md#web-push-subscriptions) uses the existing
+admin socket. The compatible fork returns opaque references and timestamps
+without sending subscription endpoints or push keys to the TUI. References
+can appear in process arguments and command previews. They grant no access
+without administrator privileges.
+
+The TUI requires the exact phrase `REMOVE WEB PUSH`. The fork checks each
+reference against the selected user and network or account-wide scope and
+removes the selection in one transaction. A changed or missing record
+invalidates the batch. Age alone cannot establish that a subscription is
+unused. Removing an active record can interrupt notifications.
 
 ## Secrets
 

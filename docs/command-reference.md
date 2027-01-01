@@ -1,7 +1,7 @@
 # Soju administration command reference
 
 `soju-tui` builds these argument sequences directly and does not invoke a
-shell. The examples below document the upstream Soju command grammar used by
+shell. The examples below document the Soju command grammar used by
 the TUI. After the system setup, run the TUI as the authorized regular account;
 routine administration does not need `sudo`.
 
@@ -104,6 +104,32 @@ The `-network` value must be an actual saved network name or address. `*` does
 not mean all networks. The TUI's **All networks** CertFP and SASL status views
 discover the real targets and invoke the read-only command separately for each
 one; selecting a specific network still runs only that network's status check.
+
+## Web Push subscriptions
+
+These optional administrator commands require a compatible fork. Replace
+`USER` and `NETWORK` with a Soju username and one saved network name.
+Start with a read-only check.
+
+```sh
+sojuctl -config /etc/soju/config user run USER help
+sojuctl -config /etc/soju/config user run USER webpush list -network NETWORK
+sojuctl -config /etc/soju/config user run USER webpush list -account
+```
+
+Each row includes a reference, age, creation time and last update in UTC.
+The `-account` scope covers only subscriptions with no network. Review the
+matching list before using either removal command. Replace the placeholders
+with 1 to 25 distinct current references separated by commas without spaces.
+
+```sh
+sojuctl -config /etc/soju/config user run USER webpush remove -network NETWORK -confirm REF1,REF2
+sojuctl -config /etc/soju/config user run USER webpush remove -account -confirm REF
+```
+
+**The CLI applies the removal immediately.** In the [TUI](usage.md#web-push-subscriptions)
+you also review the command and type a confirmation phrase. Run the same list
+command again to verify the result.
 
 ## Corrections to common invalid forms
 

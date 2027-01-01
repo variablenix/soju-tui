@@ -146,6 +146,21 @@ sojuctl -config /etc/soju/config user run USERNAME help
 
 Upgrade Soju when a required administration command is unavailable.
 
+## Web Push cleanup
+
+- **Missing actions** — check per-user help as shown above. The server needs
+  the [optional administration commands](compatibility.md#optional-web-push-administration).
+  Reopen the TUI after updating the server to repeat discovery.
+- **Too many subscriptions** — inspect the affected user's network list and
+  the separate account-wide list. The fork allows renewals at capacity.
+  New endpoints are limited to 25 per user in each scope. Verify obsolete
+  devices before [removing specific entries](usage.md#web-push-subscriptions).
+- **Selection rejected** — list the same scope again. Check for duplicate
+  references, a different user or network, or a renewal since the last list.
+  After a timeout, verify the current list before retrying.
+- **Empty list** — a client may manage notifications independently. Relay's
+  own browser subscriptions do not appear here.
+
 ## Older output or fingerprints are not visible
 
 The main output pane follows the newest lines by default. Press `Page Up` to

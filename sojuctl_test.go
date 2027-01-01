@@ -12,7 +12,7 @@ import (
 
 func TestSojuCtlOutputBoundary(t *testing.T) {
 	cancelled := false
-	output := &sojuCtlOutput{cancel: func() { cancelled = true }}
+	output := &boundedCommandOutput{cancel: func() { cancelled = true }, limit: sojuCtlOutputLimit}
 	data := []byte(strings.Repeat("x", sojuCtlOutputLimit))
 	if n, err := output.Write(data); n != len(data) || err != nil || cancelled {
 		t.Fatalf("exact limit write: n=%d err=%v cancelled=%v", n, err, cancelled)
@@ -30,13 +30,21 @@ func TestSojuCtlSubprocess(t *testing.T) {
 	switch os.Args[len(os.Args)-1] {
 	case "overflow":
 		fmt.Print(strings.Repeat("x", sojuCtlOutputLimit+1))
-	case "pipes":
+	case "runtime-limit":
+		fmt.Print(strings.Repeat("x", runtimeCommandLimit))
+	case "partial-error":
+		fmt.Fprint(os.Stdout, "ActiveState=active\n")
+		os.Exit(2)
+	case "pipes", "pipes-timeout":
 		child := exec.Command(os.Args[0], "-test.run=^TestSojuCtlSubprocess$", "--", "hold")
 		child.Stdout, child.Stderr = os.Stdout, os.Stderr
 		if err := child.Start(); err != nil {
 			os.Exit(2)
 		}
 		_ = child.Process.Release()
+		if os.Args[len(os.Args)-1] == "pipes-timeout" {
+			time.Sleep(4 * time.Second)
+		}
 	case "hold":
 		time.Sleep(4 * time.Second)
 	case "normal":

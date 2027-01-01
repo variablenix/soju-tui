@@ -48,7 +48,7 @@ func TestSetupWizardDryRunDiscoversUserAndSocket(t *testing.T) {
 	for _, name := range []string{"setfacl", "systemctl", "sojuctl", "chown"} {
 		writeExecutable(t, filepath.Join(stubDir, name), "#!/bin/sh\nexit 0\n")
 	}
-	writeExecutable(t, filepath.Join(stubDir, "runuser"), "#!/bin/sh\nwhile [ \"$#\" -gt 0 ] && [ \"$1\" != -- ]; do shift; done\n[ \"$#\" -gt 0 ] || exit 1\nshift\nexec \"$@\"\n")
+	writeExecutable(t, filepath.Join(stubDir, "runuser"), "#!/bin/sh\nwhile [ \"$#\" -gt 0 ] && [ \"$1\" != -- ]; do shift; done\n[ \"$#\" -gt 0 ] || exit 1\nshift\nif [ -n \"${SOJU_TUI_TEST_EXEC_LOG:-}\" ]; then printf '%s\\n' \"$1\" >>\"$SOJU_TUI_TEST_EXEC_LOG\"; fi\nexec \"$@\"\n")
 	writeExecutable(t, filepath.Join(stubDir, "stat"), "#!/bin/sh\ncase \"${2:-}\" in\n'%u') echo 0 ;;\n'%a') echo 755 ;;\n'%u:%g:%a:%h') echo 0:0:755:1 ;;\nesac\n")
 	tuiBinary := filepath.Join(temporaryDir, "soju-tui")
 	const sourceContents = "#!/bin/sh\nif [ \"${1:-}\" = -version ]; then echo 'test-build (abc123)'; fi\nexit 0\n"
@@ -170,6 +170,7 @@ func TestSetupWizardDryRunDiscoversUserAndSocket(t *testing.T) {
 	if err := os.WriteFile(badManifest, []byte(strings.Repeat("0", 64)+"  soju-tui\n"), 0o600); err != nil {
 		t.Fatal(err)
 	}
+	executionLog := filepath.Join(temporaryDir, "candidate-executions")
 	command = exec.Command(setupPath,
 		"--user", "testadmin",
 		"--config", configPath,
@@ -179,10 +180,13 @@ func TestSetupWizardDryRunDiscoversUserAndSocket(t *testing.T) {
 		"--no-install",
 		"--dry-run",
 	)
-	command.Env = append(os.Environ(), "PATH="+stubDir+":"+os.Getenv("PATH"))
+	command.Env = append(os.Environ(), "PATH="+stubDir+":"+os.Getenv("PATH"), "SOJU_TUI_TEST_EXEC_LOG="+executionLog)
 	output, err = command.CombinedOutput()
 	if err == nil || !strings.Contains(string(output), "does not match "+badManifest) {
 		t.Fatalf("setup accepted a checksum mismatch: %v\n%s", err, output)
+	}
+	if _, err := os.Stat(executionLog); !os.IsNotExist(err) {
+		t.Fatalf("setup executed a candidate before verifying its checksum: %v", err)
 	}
 	goodManifest := filepath.Join(temporaryDir, "SHA256SUMS")
 	digest := sha256.Sum256([]byte(sourceContents))
@@ -198,10 +202,15 @@ func TestSetupWizardDryRunDiscoversUserAndSocket(t *testing.T) {
 		"--no-install",
 		"--dry-run",
 	)
-	command.Env = append(os.Environ(), "PATH="+stubDir+":"+os.Getenv("PATH"))
+	command.Env = append(os.Environ(), "PATH="+stubDir+":"+os.Getenv("PATH"), "SOJU_TUI_TEST_EXEC_LOG="+executionLog)
 	output, err = command.CombinedOutput()
 	if err != nil || !strings.Contains(string(output), "Checksums manifest:  "+goodManifest) {
 		t.Fatalf("setup rejected a valid checksum manifest: %v\n%s", err, output)
+	}
+
+	executions, err := os.ReadFile(executionLog)
+	if err != nil || string(executions) != tuiBinary+"\n" {
+		t.Fatalf("verified candidate version was not checked: %q %v", executions, err)
 	}
 
 	devBinary := filepath.Join(temporaryDir, "soju-tui-dev")

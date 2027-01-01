@@ -19,6 +19,10 @@ it is not an IRC chat client and never opens channels or displays messages.
 - On Linux/systemd hosts, augment server and connected-network status with
   exact RFC 3339 start times and compact elapsed ages when the corresponding
   Soju service and journal evidence are readable.
+- [Review Web Push subscriptions](docs/usage.md#web-push-subscriptions) on
+  compatible Soju forks. Check creation and update times, then remove selected
+  subscriptions with typed confirmation. Standard Soju v0.9.0 and v0.10.1
+  omit these optional controls.
 - Show only commands supported by the running Soju version.
 - Verify release artifacts with SHA-256, embed the exact Git revision, and test
   the command contract against real Soju v0.9.0 and v0.10.1 instances in CI.

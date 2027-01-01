@@ -319,24 +319,8 @@ binary_sha256() {
 	esac
 	printf '%s' "$FINGERPRINT"
 }
-if ! SOURCE_VERSION=$(runuser -u "$TARGET_USER" -- "$TUI_BINARY" -version 2>/dev/null); then
-	fail "$TUI_BINARY cannot run as $TARGET_USER; verify its architecture and permissions"
-fi
-[ -n "$SOURCE_VERSION" ] || fail "$TUI_BINARY returned an empty version"
-SOURCE_VERSION_LOWER=$(printf '%s' "$SOURCE_VERSION" | tr '[:upper:]' '[:lower:]')
-if [ "$ALLOW_DEVELOPMENT_BUILD" -ne 1 ]; then
-	case "$SOURCE_VERSION_LOWER" in
-	*dev* | *dirty* | *unknown*) fail "$TUI_BINARY is a development or unverifiable build ($SOURCE_VERSION); rebuild a tagged release or use --allow-development-build for testing" ;;
-	esac
-fi
+# Verify integrity before executing even the unprivileged version probe.
 SOURCE_SHA256=$(binary_sha256 "$TUI_BINARY")
-
-if [ "$USE_RELEASE" -eq 1 ] && [ "$RELEASE_VERSION" != latest ]; then
-	case "$SOURCE_VERSION" in
-	"$RELEASE_VERSION" | "$RELEASE_VERSION ("*) ;;
-	*) fail "downloaded binary reports $SOURCE_VERSION, expected release $RELEASE_VERSION" ;;
-	esac
-fi
 
 if [ -z "$CHECKSUMS_PATH" ] && [ "$DEFAULT_BINARY" -eq 1 ]; then
 	CHECKSUMS_PATH=$ROOT_DIR/dist/SHA256SUMS
@@ -351,6 +335,24 @@ if [ -n "$CHECKSUMS_PATH" ]; then
 	fi
 	EXPECTED_SHA256=$(awk -v name="${TUI_BINARY##*/}" '$2 == name { print $1; found++ } END { if (found != 1) exit 1 }' "$CHECKSUMS_PATH") || fail "$CHECKSUMS_PATH must contain exactly one entry for ${TUI_BINARY##*/}"
 	[ "$EXPECTED_SHA256" = "$SOURCE_SHA256" ] || fail "$TUI_BINARY does not match $CHECKSUMS_PATH"
+fi
+
+if ! SOURCE_VERSION=$(runuser -u "$TARGET_USER" -- "$TUI_BINARY" -version 2>/dev/null); then
+	fail "$TUI_BINARY cannot run as $TARGET_USER; verify its architecture and permissions"
+fi
+[ -n "$SOURCE_VERSION" ] || fail "$TUI_BINARY returned an empty version"
+SOURCE_VERSION_LOWER=$(printf '%s' "$SOURCE_VERSION" | tr '[:upper:]' '[:lower:]')
+if [ "$ALLOW_DEVELOPMENT_BUILD" -ne 1 ]; then
+	case "$SOURCE_VERSION_LOWER" in
+	*dev* | *dirty* | *unknown*) fail "$TUI_BINARY is a development or unverifiable build ($SOURCE_VERSION); rebuild a tagged release or use --allow-development-build for testing" ;;
+	esac
+fi
+
+if [ "$USE_RELEASE" -eq 1 ] && [ "$RELEASE_VERSION" != latest ]; then
+	case "$SOURCE_VERSION" in
+	"$RELEASE_VERSION" | "$RELEASE_VERSION ("*) ;;
+	*) fail "downloaded binary reports $SOURCE_VERSION, expected release $RELEASE_VERSION" ;;
+	esac
 fi
 fi
 
