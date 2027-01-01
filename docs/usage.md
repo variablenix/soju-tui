@@ -25,7 +25,7 @@ terminal dimensions need the space.
 ## Built-in help
 
 Press `?` or `F1`, or select **Soju-TUI help & documentation**, for a concise
-guide to navigation, users, networks, channels, certificates, SASL, server
+guide to navigation, users, networks, channels, certificates, SASL, Web Push, server
 operations, and confirmation behavior. This local help is separate from
 **BouncerServ command help**, which queries the command list exposed by the
 running Soju version.
@@ -83,6 +83,7 @@ The menu covers the administration commands reported by the running server:
 - per-user networks and channels;
 - upstream SASL PLAIN and EXTERNAL/CertFP configuration;
 - downstream client device certificates when supported by Soju;
+- [Web Push subscription review and cleanup](#web-push-subscriptions) on compatible builds;
 - local inspection of the configured Soju host TLS certificate.
 
 Read-only operations run immediately. Mutations first show the exact redacted
@@ -205,7 +206,7 @@ and production Let's Encrypt guidance.
 - `Ctrl-S` — preview or submit a form
 - `y` — approve an ordinary mutation
 - exact phrase + `Enter` — approve a destructive/high-risk mutation
-- `n` or `Esc` — cancel a confirmation; `Esc` also cancels forms
+- `Esc` — cancel a form or confirmation. Ordinary yes/no prompts also accept `n`.
 - `r` — repeat the last read-only refresh
 - `?` or `F1` — open built-in Soju-TUI help
 - `q`, `Q`, `Ctrl-C`, or `Ctrl-Q` — open exit confirmation
@@ -224,6 +225,9 @@ Review the creation age and UTC timestamps. An old update alone does not prove
 a device is inactive. Copy the 16-character reference for each subscription
 you recognize as obsolete. Select the corresponding **Remove** action for
 the same user and scope, enter one reference or up to 25 separated by commas,
-review the command, then type `REMOVE WEB PUSH`. Esc cancels.
+review the command, then type `REMOVE WEB PUSH` and press Enter. Esc cancels.
 A changed selection requires a fresh list. Removing an active subscription
 can interrupt alerts until the client registers again.
+
+For terminal examples see the [command reference](command-reference.md#web-push-subscriptions).
+If an action is missing or a removal fails, see [Web Push troubleshooting](troubleshooting.md#web-push-cleanup).

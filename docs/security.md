@@ -122,6 +122,20 @@ deletes, clears, resets, or replaces existing state. Every color still requires
 explicit approval, and high-risk additions such as administrator or client
 certificate registration retain their exact typed phrase.
 
+## Web Push cleanup
+
+The [Web Push workflow](usage.md#web-push-subscriptions) uses the existing
+admin socket. The compatible fork returns opaque references and timestamps
+without sending subscription endpoints or push keys to the TUI. References
+can appear in process arguments and command previews. They grant no access
+without administrator privileges.
+
+The TUI requires the exact phrase `REMOVE WEB PUSH`. The fork checks each
+reference against the selected user and network or account-wide scope and
+removes the selection in one transaction. A changed or missing record
+invalidates the batch. Age alone cannot establish that a subscription is
+unused. Removing an active record can interrupt notifications.
+
 ## Secrets
 
 The saved profile contains only config and executable paths and is created with

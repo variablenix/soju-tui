@@ -39,6 +39,16 @@ For example, `device-certificate` is newer than v0.10.1. Its actions are
 automatically absent on v0.9.0 and v0.10.1 instead of being displayed and then
 failing.
 
+### Optional Web Push administration
+
+The [Web Push actions](usage.md#web-push-subscriptions) require per-user
+command help from a compatible Soju fork. Listing requires `webpush list`.
+Removal requires both `webpush list` and `webpush remove` so the TUI can
+refresh the same list after cleanup. Neither command is part of the two
+upstream release fixtures above. Seeing `soju.im/webpush` in an IRC client
+only establishes protocol support. Updating the TUI alone cannot add these
+administration commands to a server.
+
 ## Unix-socket upstream networks
 
 Soju v0.9.0 and v0.10.1 accept `unix:///path` in the BouncerServ network

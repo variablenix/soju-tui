@@ -40,3 +40,26 @@ func TestWebPushOperations(t *testing.T) {
 		}
 	}
 }
+
+func TestWebPushMenuDiscovery(t *testing.T) {
+	app := newTestApp()
+	defer app.close()
+	for _, tc := range []struct {
+		help            string
+		lists, removals int
+	}{
+		{sojuV0101UserHelp, 0, 0},
+		{"available commands: webpush remove", 0, 0},
+		{"available commands: webpush list", 2, 0},
+		{"available commands: webpush list, webpush remove", 2, 2},
+	} {
+		app.admin.Capabilities = AdminCapabilities{Known: true, Commands: parseAdminCommandHelp(tc.help)}
+		count := map[string]int{}
+		for _, item := range app.adminMenuItemsLocked() {
+			count[item.Command]++
+		}
+		if count["webpush list"] != tc.lists || count["webpush remove"] != tc.removals {
+			t.Errorf("help %q gave %v", tc.help, count)
+		}
+	}
+}

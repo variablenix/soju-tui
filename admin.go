@@ -109,6 +109,9 @@ func (a *App) adminMenuItemsLocked() []AdminMenuItem {
 	}
 	filtered := make([]AdminMenuItem, 0, len(items))
 	for _, item := range items {
+		if item.Command == "webpush remove" && !a.admin.Capabilities.Commands["webpush list"] {
+			continue
+		}
 		if item.Kind == "cert-generate" && !a.admin.Capabilities.Commands["certfp fingerprint"] {
 			continue
 		}
@@ -188,6 +191,11 @@ func sojuTUIHelp() []string {
 		"CERTIFICATES & SASL",
 		"  Inspect the Soju host TLS certificate; manage per-network upstream CertFP and SASL; manage client certificates when supported.",
 		"  Host TLS, upstream CertFP, and downstream client certificates are separate certificate types.",
+		"",
+		"WEB PUSH (COMPATIBLE SERVERS)",
+		"  List one user's network or account-wide subscriptions. Account-wide entries have no network.",
+		"  Check the timestamps and confirm which devices are obsolete. Age alone cannot establish inactivity.",
+		"  Remove up to 25 comma-separated references from the same list. Type REMOVE WEB PUSH and press Enter or Esc to cancel.",
 		"",
 		"SERVER OPERATIONS",
 		"  View server status, broadcast notices, toggle debug logging, or query the server-provided BouncerServ command help.",
